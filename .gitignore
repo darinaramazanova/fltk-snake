@@ -1,0 +1,21 @@
+# Скомпилированные файлы
+*.exe
+*.o
+*.obj
+*.a
+*.so
+*.dll
+
+# Файлы рекордов — у каждого свои
+highscore_*.txt
+highscore.txt
+
+# Служебное VS Code
+.vscode/
+
+# Сборка CMake
+build/
+
+# Системные
+Thumbs.db
+.DS_Store
