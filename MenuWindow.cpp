@@ -1,6 +1,6 @@
 #include "MenuWindow.h"
 
-#include "GameField.h"
+#include "GameWidget.h"
 #include "GameWindow.h"
 
 MenuWindow::MenuWindow(int w, int h, const char* title)

@@ -3,7 +3,7 @@
 #include <FL/Fl_Box.H>
 
 #include "GameTypes.h"
-#include "GameField.h"
+#include "GameWidget.h"
 #include "GameWindow.h"
 #include "MenuWindow.h"
 
@@ -12,7 +12,7 @@ int main() {
     const int MENU_H = WIN_H;
 
     GameWindow game(WIN_W, WIN_H, "Змейка");
-    GameField field(0, 0, WIN_W, WIN_H, GameMode::Classic);
+    GameWidget field(0, 0, WIN_W, WIN_H, GameMode::Classic);
     game.field = &field;
     game.end();
 

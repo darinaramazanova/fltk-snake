@@ -14,9 +14,17 @@ find_package(FLTK REQUIRED)
 
 add_executable(snake WIN32
     main.cpp
-    GameField.cpp
+    GameLogic.cpp
+    GameWidget.cpp
     GameWindow.cpp
     MenuWindow.cpp
 )
 
 target_link_libraries(snake PRIVATE fltk::fltk)
+
+add_executable(test_logic
+    tests/test_logic.cpp
+    GameLogic.cpp
+)
+target_include_directories(test_logic PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(test_logic PRIVATE fltk::fltk)

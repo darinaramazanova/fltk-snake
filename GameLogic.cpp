@@ -1,7 +1,4 @@
-#include "GameField.h"
-
-#include <FL/Fl.H>
-#include <FL/fl_draw.H>
+#include "GameLogic.h"
 
 #include <cstdio>
 #include <fstream>
@@ -27,9 +24,8 @@ int rand_int(int lo, int hi) // возвращает случайное цело
 }
 }
 
-GameField::GameField(int x, int y, int w, int h, GameMode m) // создаёт игровое поле и запускает таймер
-    : Fl_Widget(x, y, w, h),
-      snake(static_cast<std::size_t>(MAX_LEN)),
+GameLogic::GameLogic(GameMode m) // создаёт логику игры с выбранным режимом
+    : snake(static_cast<std::size_t>(MAX_LEN)),
       bombs(static_cast<std::size_t>(BOMB_COUNT)),
       walls(static_cast<std::size_t>(ROWS), std::vector<bool>(static_cast<std::size_t>(COLS), false))
 {
@@ -37,15 +33,9 @@ GameField::GameField(int x, int y, int w, int h, GameMode m) // создаёт �
     apply_mode_settings();
     reset();                //ставит змею в начальное положение
     paused = true;          //до старта игры из меню не двигаемся
-    Fl::add_timeout(tick_seconds, timer_cb, this);
 }
 
-GameField::~GameField() // снимает таймер при уничтожении объекта
-{
-    Fl::remove_timeout(timer_cb, this);
-}
-
-void GameField::apply_mode_settings() // задаёт скорость и загружает рекорд для режима
+void GameLogic::apply_mode_settings() // задаёт скорость и загружает рекорд для режима
 {
     if (mode == GameMode::Easy)         tick_seconds = 0.15;
     else if (mode == GameMode::Classic) tick_seconds = 0.15;
@@ -53,11 +43,11 @@ void GameField::apply_mode_settings() // задаёт скорость и заг
     highscore = load_highscore();
 }
 
-std::string GameField::highscore_filename() const // возвращает путь к файлу рекорда
+std::string GameLogic::highscore_filename() const // возвращает путь к файлу рекорда
 {
-    std::string name = "highscore_hard.txt";
-    if (mode == GameMode::Easy)    name = "highscore_easy.txt";
-    else if (mode == GameMode::Classic) name = "highscore_classic.txt";
+    std::string name = "highscore_hard.txt"; // имя файла по умолчанию (для Hard)
+    if (mode == GameMode::Easy)    name = "highscore_easy.txt"; // имя файла для Easy
+    else if (mode == GameMode::Classic) name = "highscore_classic.txt"; // имя файла для Classic
 
 #ifdef _WIN32
     char exe_path[1024]; // буфер для полного пути к exe
@@ -74,15 +64,14 @@ std::string GameField::highscore_filename() const // возвращает пут
     return name; // если путь к exe получить не удалось, вернуть только имя файла
 }
 
-void GameField::set_mode(GameMode m) // меняет режим и перезапускает игру
+void GameLogic::set_mode(GameMode m) // меняет режим и перезапускает игру
 {
     mode = m;
     apply_mode_settings();
     reset();
-    redraw();
 }
 
-int GameField::load_highscore() const // читает рекорд из файла
+int GameLogic::load_highscore() const // читает рекорд из файла
 {
     std::ifstream in(highscore_filename());
     if (!in) return 0;                //файла нет - рекорд 0
@@ -92,15 +81,14 @@ int GameField::load_highscore() const // читает рекорд из файл
     return value;
 }
 
-void GameField::save_highscore(int value) const // записывает рекорд в файл
+void GameLogic::save_highscore(int value) const // записывает рекорд в файл
 {
     std::ofstream out(highscore_filename());
     if (!out) return;
     out << value << '\n';             //записать число
 }
 
-//палитры для радужного шара
-void GameField::apply_palette(int idx) // меняет цвета змейки по номеру палитры
+void GameLogic::apply_palette(int idx) // меняет цвета змейки по номеру палитры
 {
     switch (idx % 4) {
         case 0:  head_color = fl_rgb_color(220,  20,  20); body_color = fl_rgb_color(160,   0,   0); break;
@@ -111,9 +99,7 @@ void GameField::apply_palette(int idx) // меняет цвета змейки �
     }
 }
 
-// Стены
-
-void GameField::clear_walls() // очищает все стены
+void GameLogic::clear_walls() // очищает все стены
 {
     for (int y = 0; y < ROWS; ++y) {
         for (int x = 0; x < COLS; ++x) {
@@ -122,24 +108,24 @@ void GameField::clear_walls() // очищает все стены
     }
 }
 
-void GameField::add_wall(int x, int y) // ставит одну стену
+void GameLogic::add_wall(int x, int y) // ставит одну стену
 {
     //защита от выхода за границы
     if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return;
     walls[y][x] = true;
 }
 
-void GameField::add_wall_h(int x1, int x2, int y) // ставит горизонтальную стену
+void GameLogic::add_wall_h(int x1, int x2, int y) // ставит горизонтальную стену
 {
     for (int x = x1; x <= x2; ++x) add_wall(x, y);
 }
 
-void GameField::add_wall_v(int x, int y1, int y2) // ставит вертикальную стену
+void GameLogic::add_wall_v(int x, int y1, int y2) // ставит вертикальную стену
 {
     for (int y = y1; y <= y2; ++y) add_wall(x, y);
 }
 
-void GameField::generate_walls() // создаёт набор стен для уровня
+void GameLogic::generate_walls() // создаёт набор стен для уровня
 {
     clear_walls();
     if (mode != GameMode::Hard) return;
@@ -153,17 +139,18 @@ void GameField::generate_walls() // создаёт набор стен для у
     add_wall_h(21, 24, 22);
 }
 
-bool GameField::is_wall(int x, int y) const // проверяет, есть ли стена в клетке
+bool GameLogic::is_wall(int x, int y) const // проверяет, есть ли стена в клетке
 {
     if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return false;
     return walls[y][x];   //вне поля - не стена
 }
 
-bool GameField::path_exists(int fx, int fy, int tx, int ty) const // проверяет, есть ли путь от одной клетки до другой
+bool GameLogic::path_exists(int fx, int fy, int tx, int ty) const // проверяет, есть ли путь от одной клетки до другой
 {
     if (fx == tx && fy == ty) return true;
 
-    std::vector<std::vector<bool>> visited(static_cast<std::size_t>(ROWS),std::vector<bool>(static_cast<std::size_t>(COLS), false));
+    std::vector<std::vector<bool>> visited(static_cast<std::size_t>(ROWS),
+                                           std::vector<bool>(static_cast<std::size_t>(COLS), false));
 
     std::vector<Point> queue;
     queue.reserve(static_cast<std::size_t>(COLS * ROWS));
@@ -215,8 +202,7 @@ bool GameField::path_exists(int fx, int fy, int tx, int ty) const // прове�
     return false;
 }
 
-//проверка, занята ли клетка
-bool GameField::cell_busy(int x, int y, int ignore_bomb_idx) const // проверяет, занята ли клетка
+bool GameLogic::cell_busy(int x, int y, int ignore_bomb_idx) const // проверяет, занята ли клетка
 {
     for (int i = 0; i < snake_len; ++i) {
         if (snake[i].x == x && snake[i].y == y) return true;
@@ -234,7 +220,7 @@ bool GameField::cell_busy(int x, int y, int ignore_bomb_idx) const // прове
     return false;
 }
 
-void GameField::spawn_bomb(int i) // ставит бомбу в случайную свободную клетку
+void GameLogic::spawn_bomb(int i) // ставит бомбу в случайную свободную клетку
 {
     int front_x = snake[0].x + dx;
     int front_y = snake[0].y + dy;
@@ -260,7 +246,7 @@ void GameField::spawn_bomb(int i) // ставит бомбу в случайну
     bombs[i] = {-1, -1};
 }
 
-void GameField::reset() // сбрасывает игру в начальное состояние
+void GameLogic::reset() // сбрасывает игру в начальное состояние
 {
     snake_len = 3;
     snake[0] = {15, 15};
@@ -303,7 +289,7 @@ void GameField::reset() // сбрасывает игру в начальное �
     spawn_apple();
 }
 
-void GameField::spawn_apple() // создаёт яблоко в подходящей клетке
+void GameLogic::spawn_apple() // создаёт яблоко в подходящей клетке
 {
     if (rand_int(0, 99) < 20) apple_type = CellContent::Rainbow; //шанс радужного шара
     else                      apple_type = CellContent::Apple;
@@ -348,170 +334,7 @@ void GameField::spawn_apple() // создаёт яблоко в подходящ
     game_over = true;
 }
 
-void GameField::draw_cell(int cx, int cy, Fl_Color color) // рисует обычную клетку
-{
-    fl_color(color);
-    fl_rectf(x() + cx * CELL, y() + HUD_H + cy * CELL, CELL - 1, CELL - 1);
-}
-
-void GameField::draw_small_cell(int cx, int cy, Fl_Color color, int shrink) // рисует уменьшенную клетку
-{
-    fl_color(color);
-    fl_rectf(
-        x() + cx * CELL + shrink,
-        y() + HUD_H + cy * CELL + shrink,
-        CELL - 1 - shrink * 2,
-        CELL - 1 - shrink * 2
-    );
-}
-
-void GameField::draw_rainbow(int cx, int cy) // рисует радужное яблоко
-{
-    int cxp = x() + cx * CELL + CELL / 2;
-    int cyp = y() + HUD_H + cy * CELL + CELL / 2;
-    int r_out = CELL / 2 - 2;
-    int r_in  = CELL / 4;
-
-    fl_color(fl_rgb_color(255, 150,  40));
-    fl_pie(cxp - r_out, cyp - r_out, r_out * 2, r_out * 2, 0, 360);
-
-    fl_color(fl_rgb_color(255, 230,  80));
-    fl_pie(cxp - r_in, cyp - r_in, r_in * 2, r_in * 2, 0, 360);
-
-    fl_color(FL_WHITE);
-    int r_c = r_in / 2;
-    fl_pie(cxp - r_c, cyp - r_c, r_c * 2, r_c * 2, 0, 360);
-}
-
-void GameField::draw_bomb(int cx, int cy) // рисует бомбу
-{
-    int cxp = x() + cx * CELL + CELL / 2;
-    int cyp = y() + HUD_H + cy * CELL + CELL / 2 + 2;
-    int r = CELL / 2 - 2;
-
-    fl_color(FL_BLACK);
-    fl_pie(cxp - r, cyp - r, r * 2, r * 2, 0, 360); //тело
-
-    fl_color(fl_rgb_color(100, 100, 100));
-    int r_hl = r / 3;
-    fl_pie(cxp - r + r_hl, cyp - r + r_hl,
-           r_hl * 2, r_hl * 2, 0, 360);             //блик
-
-    fl_color(fl_rgb_color(120, 70, 30));
-    fl_line_style(FL_SOLID, 2);
-    fl_line(cxp, cyp - r, cxp + 3, cyp - r - 4);   //фитиль
-    fl_line_style(FL_SOLID, 1);
-}
-
-//Рисует стену — тонкую красную рамку по границам клетки
-void GameField::draw_wall(int cx, int cy) // рисует стену
-{
-    int px = x() + cx * CELL;
-    int py = y() + HUD_H + cy * CELL;
-
-    const int T = 3;   // толщина полосы
-
-    fl_color(fl_rgb_color(220, 30, 30));
-
-    // Верхняя полоса
-    fl_rectf(px, py, CELL, T);
-    // Нижняя полоса
-    fl_rectf(px, py + CELL - T, CELL, T);
-    // Левая полоса
-    fl_rectf(px, py, T, CELL);
-    // Правая полоса
-    fl_rectf(px + CELL - T, py, T, CELL);
-}
-
-const char* GameField::mode_name() const // возвращает название режима
-{
-    if (mode == GameMode::Easy)    return "Лёгкий";
-    if (mode == GameMode::Classic) return "Классика";
-    return "Сложный";
-}
-
-void GameField::draw() // рисует всё игровое поле
-{
-    int fy = y() + HUD_H;
-
-    //панель
-    fl_color(fl_rgb_color(180, 235, 130));
-    fl_rectf(x(), y(), w(), HUD_H);
-
-    //фон поля
-    fl_color(fl_rgb_color(200, 255, 150));
-    fl_rectf(x(), fy, w(), CELL * ROWS);
-    //сетка
-    fl_color(fl_rgb_color(0, 130, 0));
-    for (int i = 0; i <= COLS; ++i)
-        fl_line(x() + i * CELL, fy, x() + i * CELL, fy + CELL * ROWS);
-    for (int j = 0; j <= ROWS; ++j)
-        fl_line(x(), fy + j * CELL, x() + w(), fy + j * CELL);
-
-    // Стены
-    if (mode == GameMode::Hard) {
-        for (int yy = 0; yy < ROWS; ++yy) {
-            for (int xx = 0; xx < COLS; ++xx) {
-                if (walls[yy][xx]) draw_wall(xx, yy);
-            }
-        }
-    }
-
-    // Бомбы
-    if (mode == GameMode::Hard) {
-        for (std::size_t i = 0; i < bombs.size(); ++i) {
-            if (bombs[i].x >= 0)
-                draw_bomb(bombs[i].x, bombs[i].y);
-        }
-    }
-
-    // Яблоко
-    if (apple_x >= 0 && apple_y >= 0) {
-        if (apple_type == CellContent::Apple) {
-            draw_small_cell(apple_x, apple_y, fl_rgb_color(255, 150, 170), 3);
-        } else {
-            draw_rainbow(apple_x, apple_y);
-        }
-    }
-
-    // Змейка
-    for (int i = 0; i < snake_len; ++i) {
-        if (i == 0) draw_cell(snake[i].x, snake[i].y, head_color);
-        else        draw_cell(snake[i].x, snake[i].y, body_color);
-    }
-
-    fl_color(FL_BLACK);
-    fl_font(FL_HELVETICA_BOLD, 20);
-    char buf[64];
-    std::snprintf(buf, sizeof(buf), "Счёт: %d", score);
-    fl_draw(buf, x() + 10, y() + 28);
-
-    std::snprintf(buf, sizeof(buf), "Рекорд: %d", highscore);
-    fl_draw(buf, x(), y() + 8, w() - 10, 24, FL_ALIGN_RIGHT);
-
-    std::snprintf(buf, sizeof(buf), "Режим: %s", mode_name());
-    fl_draw(buf, x(), y() + 8, w(), 24, FL_ALIGN_CENTER);
-
-    if (game_over) {
-        fl_color(fl_rgb_color(180, 0, 0));
-        fl_font(FL_HELVETICA_BOLD, 48);
-        fl_draw("GAME OVER", x(), y() + h() / 2 - 60, w(), 60, FL_ALIGN_CENTER);
-
-        fl_color(FL_BLACK);
-        fl_font(FL_HELVETICA, 18);
-        fl_draw("R — заново, Esc — в меню",
-                x(), y() + h() / 2 + 10, w(), 30, FL_ALIGN_CENTER);
-
-        if (new_record) {
-            fl_color(fl_rgb_color(0, 100, 0));
-            fl_font(FL_HELVETICA_BOLD, 22);
-            fl_draw("НОВЫЙ РЕКОРД!",
-                    x(), y() + h() / 2 + 50, w(), 30, FL_ALIGN_CENTER);
-        }
-    }
-}
-
-void GameField::move_bombs() // двигает бомбы в случайные стороны
+void GameLogic::move_bombs() // двигает бомбы в случайные стороны
 {
     int front_x = snake[0].x + dx;
     int front_y = snake[0].y + dy;
@@ -537,7 +360,7 @@ void GameField::move_bombs() // двигает бомбы в случайные 
     }
 }
 
-void GameField::tick() // выполняет один шаг игры
+void GameLogic::tick() // выполняет один шаг игры
 {
     if (game_over || paused) return;
 
@@ -566,7 +389,6 @@ void GameField::tick() // выполняет один шаг игры
             if (snake[0].y < 0)     snake[0].y = 0;
             if (snake[0].y >= ROWS) snake[0].y = ROWS - 1;
             game_over = true;
-            redraw();
             return;
         }
     }
@@ -574,7 +396,6 @@ void GameField::tick() // выполняет один шаг игры
     // Внутренняя стена
     if (mode == GameMode::Hard && is_wall(snake[0].x, snake[0].y)) {
         game_over = true;
-        redraw();
         return;
     }
 
@@ -582,7 +403,6 @@ void GameField::tick() // выполняет один шаг игры
     for (int i = 1; i < snake_len; ++i) {
         if (snake[i].x == snake[0].x && snake[i].y == snake[0].y) {
             game_over = true;
-            redraw();
             return;
         }
     }
@@ -635,11 +455,9 @@ void GameField::tick() // выполняет один шаг игры
             move_bombs();
         }
     }
-
-    redraw();
 }
 
-void GameField::set_direction(int ndx, int ndy) // задаёт новое направление змейки
+void GameLogic::set_direction(int ndx, int ndy) // задаёт новое направление змейки
 {
     if (game_over || paused) return;
     if (ndx == -dx && ndy == -dy) return;
@@ -648,9 +466,14 @@ void GameField::set_direction(int ndx, int ndy) // задаёт новое на�
     pending_dy = ndy;
 }
 
-void GameField::timer_cb(void* data) // вызывается таймером и запускает tick()
+void GameLogic::pause() // ставит игру на паузу
 {
-    GameField* g = static_cast<GameField*>(data);
-    g->tick();
-    Fl::repeat_timeout(g->tick_seconds, timer_cb, g);
+    paused = true;
+}
+
+const char* GameLogic::mode_name() const // возвращает название режима
+{
+    if (mode == GameMode::Easy)    return "Лёгкий";
+    if (mode == GameMode::Classic) return "Классика";
+    return "Сложный";
 }

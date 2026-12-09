@@ -1,7 +1,7 @@
 #include "GameWindow.h"
 
 #include <FL/Fl.H>
-#include "GameField.h"
+#include "GameWidget.h"
 
 GameWindow::GameWindow(int w, int h, const char* title)
     : Fl_Double_Window(w, h, title) {
@@ -22,7 +22,7 @@ int GameWindow::handle(int event) {
             return 1;
         }
         else if (key == FL_Escape && menu) {
-            field->paused = true;
+            field->pause();
             hide();
             menu->show();
             return 1;

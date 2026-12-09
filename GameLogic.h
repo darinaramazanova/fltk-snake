@@ -1,17 +1,22 @@
-#ifndef GAME_FIELD_H
-#define GAME_FIELD_H
+#ifndef GAME_LOGIC_H
+#define GAME_LOGIC_H
 
 #include <FL/Fl.H>
-#include <FL/Fl_Widget.H>
 
 #include <string>
 #include <vector>
 
 #include "GameTypes.h"
 
-//  ИГРОВОЕ ПОЛЕ
-class GameField : public Fl_Widget {
-public:
+class GameWidget;
+class LogicTests;
+
+//  ЛОГИКА ИГРЫ
+class GameLogic {
+    friend class GameWidget; // доступ для фронтенда (рисование)
+    friend class LogicTests; // доступ для тестов
+
+private:
     std::vector<Point> snake;       //сегменты змейки
     int snake_len = 0;              //длина змеи в моменте
     int dx = 1;
@@ -43,12 +48,8 @@ public:
     // Стены
     std::vector<std::vector<bool>> walls; //true = стена
 
-    GameField(int x, int y, int w, int h, GameMode m); // создаёт игровое поле и запускает таймер
-    ~GameField() override; // снимает таймер при уничтожении объекта
-
     void apply_mode_settings(); // задаёт скорость и загружает рекорд для режима
     std::string highscore_filename() const; // возвращает путь к файлу рекорда
-    void set_mode(GameMode m); // меняет режим и перезапускает игру
     int load_highscore() const; // читает рекорд из файла
     void save_highscore(int value) const; // записывает рекорд в файл
     void apply_palette(int idx); // меняет цвета змейки по номеру палитры
@@ -65,23 +66,18 @@ public:
     bool cell_busy(int x, int y, int ignore_bomb_idx = -1) const; // проверяет, занята ли клетка
 
     void spawn_bomb(int i); // ставит бомбу в случайную свободную клетку
-    void reset(); // сбрасывает игру в начальное состояние
     void spawn_apple(); // создаёт яблоко в подходящей клетке
-
-    void draw_cell(int cx, int cy, Fl_Color color); // рисует обычную клетку
-    void draw_small_cell(int cx, int cy, Fl_Color color, int shrink); // рисует уменьшенную клетку
-    void draw_rainbow(int cx, int cy); // рисует радужное яблоко
-    void draw_bomb(int cx, int cy); // рисует бомбу
-    void draw_wall(int cx, int cy); // рисует стену
-
+    void move_bombs(); // двигает бомбы в случайные стороны
     const char* mode_name() const; // возвращает название режима
 
-    void draw() override; // рисует всё игровое поле
-    void move_bombs(); // двигает бомбы в случайные стороны
+public:
+    explicit GameLogic(GameMode m); // создаёт логику игры с выбранным режимом
+
+    void reset(); // сбрасывает игру в начальное состояние
+    void set_mode(GameMode m); // меняет режим и перезапускает игру
     void tick(); // выполняет один шаг игры
     void set_direction(int ndx, int ndy); // задаёт новое направление змейки
-
-    static void timer_cb(void* data); // вызывается таймером и запускает tick()
+    void pause(); // ставит игру на паузу
 };
 
 #endif

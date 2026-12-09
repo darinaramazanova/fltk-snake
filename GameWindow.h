@@ -4,12 +4,12 @@
 #include <FL/Fl_Window.H>
 #include <FL/Fl_Double_Window.H>
 
-class GameField;
+class GameWidget;
 
 //  ИГРОВОЕ ОКНО
 class GameWindow : public Fl_Double_Window {
 public:
-    GameField* field;
+    GameWidget* field;
     Fl_Window* menu;
 
     GameWindow(int w, int h, const char* title);
