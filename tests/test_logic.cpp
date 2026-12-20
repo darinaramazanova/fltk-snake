@@ -1,6 +1,6 @@
 #include "GameLogic.h"
 
-#include <cstdio>
+#include <iostream>
 
 // Сколько всего проверок и сколько провалилось.
 static int checks_total = 0;
@@ -12,7 +12,7 @@ static void check(bool ok, const char* name)
     ++checks_total;
     if (!ok) {
         ++checks_failed;
-        std::printf("  FAILED: %s\n", name);
+        std::cout << "  FAILED: " << name << '\n';
     }
 }
 
@@ -318,7 +318,7 @@ struct LogicTests {
 
     static void run()
     {
-        std::printf("GameLogic tests\n");
+        std::cout << "GameLogic tests\n";
 
         test_reset();
         test_direction();
@@ -332,12 +332,14 @@ struct LogicTests {
         test_bomb();
         test_mode();
 
-        std::printf("Checks: %d, failed: %d\n", checks_total, checks_failed);
+        std::cout << "Checks: " << checks_total << ", failed: " << checks_failed << '\n';
     }
 };
 
 int main()
 {
     LogicTests::run();
-    return checks_failed ? 1 : 0;
+    if (checks_failed != 0)
+        return 1;
+    return 0;
 }
